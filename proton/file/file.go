@@ -32,7 +32,7 @@ type Request struct {
 	//   in nuclei.
 	// examples:
 	//   - value: '[]string{".avi", ".mov", ".mp3"}'
-	DenyList []string `yaml:"json,omitempty" yaml:"denylist,omitempty" jsonschema:"title=denylist, directories and extensions to deny match,description=List of files, directories and extensions to deny during matching"`
+	DenyList []string `json:"denylist,omitempty" yaml:"denylist,omitempty" jsonschema:"title=denylist, directories and extensions to deny match,description=List of files, directories and extensions to deny during matching"`
 
 	// ID is the optional id of the request
 	ID string `json:"id,omitempty" yaml:"id,omitempty" jsonschema:"title=id of the request,description=ID is the optional ID for the request"`
@@ -165,19 +165,6 @@ func SetFilters(cfg FilterConfig) {
 	}
 }
 
-// RequestPartDefinitions contains a mapping of request part definitions and their
-// description. Multiple definitions are separated by commas.
-// Definitions not having a name (generated on runtime) are prefixed & suffixed by <>.
-var RequestPartDefinitions = map[string]string{
-	"template-id":       "ID of the template executed",
-	"template-info":     "Info Block of the template executed",
-	"template-path":     "Path of the template executed",
-	"matched":           "Matched is the input which was matched upon",
-	"path":              "Path is the path of file on local filesystem",
-	"type":              "Type is the type of request made",
-	"raw,body,all,data": "Raw contains the raw file contents",
-}
-
 // alwaysDenyExts are pure media/font files with 0% chance of containing credentials.
 // Filtered at walk level before any path collection.
 var alwaysDenyExts = map[string]struct{}{
@@ -250,6 +237,17 @@ var defaultDenylist []string
 // ShouldSkipDir returns true if the directory name should be pruned during walk.
 func ShouldSkipDir(name string) bool {
 	_, ok := defaultSkipDirs[name]
+	return ok
+}
+
+var defaultSkipFiles = map[string]struct{}{
+	"known_hosts":     {},
+	"authorized_keys": {},
+}
+
+// ShouldSkipFile returns true if the file name should be skipped during walk.
+func ShouldSkipFile(name string) bool {
+	_, ok := defaultSkipFiles[name]
 	return ok
 }
 

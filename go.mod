@@ -47,3 +47,5 @@ require (
 	golang.org/x/sys v0.30.0 // indirect
 	golang.org/x/text v0.3.7 // indirect
 )
+
+replace github.com/chainreactors/utils/parsers => /mnt/chainreactors/utils/parsers

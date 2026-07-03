@@ -208,7 +208,7 @@ func buildPatternIndex(sources []patternSource) *patternIndex {
 	if len(allLiterals) > 0 {
 		ac, err := ahocorasick.NewBuilder().
 			AddStrings(allLiterals).
-			SetMatchKind(ahocorasick.LeftmostLongest).
+			SetMatchKind(ahocorasick.LeftmostFirst).
 			Build()
 		if err == nil {
 			idx.ac = ac
@@ -333,7 +333,7 @@ func (idx *patternIndex) relevantSourcesBytes(lower []byte, buf *[]int, seen []b
 				result = append(result, srcIdx)
 			}
 		}
-		start = hit.End
+		start = hit.Start + 1
 	}
 	if len(result) == 0 && len(idx.fallbackSources) == 0 {
 		*buf = result
@@ -675,16 +675,6 @@ func (s *Scanner) initFileResults(templates []*ruleRef) []fileResult {
 	return results
 }
 
-func (s *Scanner) resetFileResults(results []fileResult) {
-	for i := range results {
-		for j := range results[i].matcherHits {
-			results[i].matcherHits[j] = results[i].matcherHits[j][:0]
-		}
-		for j := range results[i].extractorHits {
-			results[i].extractorHits[j] = results[i].extractorHits[j][:0]
-		}
-	}
-}
 
 func (request *Request) matchWordsOnCorpus(matcher *operators.Matcher, corpus string) (bool, []string) {
 	if request.staticWordMatchers[matcher] {
@@ -740,6 +730,9 @@ func buildFinding(tmplRef *ruleRef, res *fileResult, filePath string) *Finding {
 		}
 		var extractList []string
 		for _, h := range hits {
+			if !isLikelySecret(h.Value) {
+				continue
+			}
 			extractList = append(extractList, h.Value)
 			findingExtracts = append(findingExtracts, MatchEvent{Value: h.Value, Line: h.Line, Offset: h.Offset})
 		}
@@ -762,9 +755,14 @@ func buildFinding(tmplRef *ruleRef, res *fileResult, filePath string) *Finding {
 	if len(ops.Matchers) > 0 && !matched {
 		return nil
 	}
+	cls := "match"
+	if len(outputExtracts) > 0 {
+		cls = "extract"
+	}
 	return &Finding{
 		TemplateID: tmplRef.ID, TemplateName: tmplRef.Name, Severity: tmplRef.Severity,
 		FilePath: filePath,
+		Class:    cls,
 		Matches:  findingMatches,
 		Extracts: findingExtracts,
 		Result: &operators.Result{
