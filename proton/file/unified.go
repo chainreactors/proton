@@ -61,6 +61,7 @@ type patternIndex struct {
 
 type matchHit struct {
 	Value  string
+	Rule   string
 	Line   int
 	Offset int
 }
@@ -70,7 +71,7 @@ type fileResult struct {
 	extractorHits [][]matchHit
 }
 
-type MatchEvent = parsers.ProtonMatchEvent
+type Event = parsers.TemplateEvent
 
 type Finding = parsers.ProtonFinding
 
@@ -605,7 +606,7 @@ func (s *Scanner) scanData(data []byte, filePath string, group *scanGroup) []Fin
 					if len(m) >= groupPlusOne {
 						res.extractorHits[src.OperatorIdx] = append(
 							res.extractorHits[src.OperatorIdx],
-							matchHit{Value: m[src.RegexGroup], Line: lineNum, Offset: lineOffset})
+							matchHit{Value: m[src.RegexGroup], Rule: src.Pattern, Line: lineNum, Offset: lineOffset})
 					}
 				}
 			} else {
@@ -615,7 +616,7 @@ func (s *Scanner) scanData(data []byte, filePath string, group *scanGroup) []Fin
 					for _, val := range matched {
 						res.matcherHits[src.OperatorIdx] = append(
 							res.matcherHits[src.OperatorIdx],
-							matchHit{Value: val, Line: lineNum, Offset: lineOffset})
+							matchHit{Value: val, Rule: src.Pattern, Line: lineNum, Offset: lineOffset})
 					}
 				}
 			}
@@ -633,7 +634,7 @@ func (s *Scanner) scanData(data []byte, filePath string, group *scanGroup) []Fin
 						for _, w := range words {
 							results[tmplIdx].matcherHits[matcherIdx] = append(
 								results[tmplIdx].matcherHits[matcherIdx],
-								matchHit{Value: w, Line: lineNum, Offset: lineOffset})
+								matchHit{Value: w.Value, Rule: w.Rule, Line: lineNum, Offset: lineOffset})
 						}
 					}
 				case operators.BinaryMatcher:
@@ -641,7 +642,7 @@ func (s *Scanner) scanData(data []byte, filePath string, group *scanGroup) []Fin
 						for _, b := range bins {
 							results[tmplIdx].matcherHits[matcherIdx] = append(
 								results[tmplIdx].matcherHits[matcherIdx],
-								matchHit{Value: b, Line: lineNum, Offset: lineOffset})
+								matchHit{Value: b.Value, Rule: b.Rule, Line: lineNum, Offset: lineOffset})
 						}
 					}
 				}
@@ -676,7 +677,7 @@ func (s *Scanner) initFileResults(templates []*ruleRef) []fileResult {
 }
 
 
-func (request *Request) matchWordsOnCorpus(matcher *operators.Matcher, corpus string) (bool, []string) {
+func (request *Request) matchWordsOnCorpus(matcher *operators.Matcher, corpus string) (bool, []operators.MatchHit) {
 	if request.staticWordMatchers[matcher] {
 		return request.matchWordsStatic(matcher, corpus)
 	}
@@ -692,8 +693,7 @@ func buildFinding(tmplRef *ruleRef, res *fileResult, filePath string) *Finding {
 	}
 	matcherCondition := ops.GetMatchersCondition()
 	matched := false
-	findingMatches := make(map[string][]MatchEvent)
-	resultMatches := make(map[string][]string)
+	var events []Event
 
 	for idx, matcher := range ops.Matchers {
 		hits := res.matcherHits[idx]
@@ -707,8 +707,7 @@ func buildFinding(tmplRef *ruleRef, res *fileResult, filePath string) *Finding {
 				name = fmt.Sprintf("matcher-%d", idx)
 			}
 			for _, h := range hits {
-				findingMatches[name] = append(findingMatches[name], MatchEvent{Value: h.Value, Line: h.Line, Offset: h.Offset})
-				resultMatches[name] = append(resultMatches[name], h.Value)
+				events = append(events, Event{Type: "match", Name: name, Rule: h.Rule, Value: h.Value, Line: h.Line, Offset: h.Offset})
 			}
 			matched = true
 			if matcherCondition == operators.ORCondition {
@@ -719,55 +718,45 @@ func buildFinding(tmplRef *ruleRef, res *fileResult, filePath string) *Finding {
 		}
 	}
 
-	var findingExtracts []MatchEvent
-	resultExtracts := make(map[string][]string)
-	var outputExtracts []string
-	seen := make(map[string]struct{})
+	hasExtract := false
 	for idx, ext := range ops.Extractors {
 		hits := res.extractorHits[idx]
 		if len(hits) == 0 {
 			continue
 		}
-		var extractList []string
+		name := ext.Name
+		if name == "" {
+			name = fmt.Sprintf("extractor-%d", idx)
+		}
 		for _, h := range hits {
 			if !isLikelySecret(h.Value) {
 				continue
 			}
-			extractList = append(extractList, h.Value)
-			findingExtracts = append(findingExtracts, MatchEvent{Value: h.Value, Line: h.Line, Offset: h.Offset})
-		}
-		if ext.Name != "" && !ext.Internal {
-			resultExtracts[ext.Name] = extractList
-		}
-		if !ext.Internal {
-			for _, e := range extractList {
-				if _, ok := seen[e]; !ok {
-					outputExtracts = append(outputExtracts, e)
-					seen[e] = struct{}{}
-				}
+			events = append(events, Event{Type: "extract", Name: name, Rule: h.Rule, Value: h.Value, Line: h.Line, Offset: h.Offset})
+			if !ext.Internal {
+				hasExtract = true
 			}
 		}
 	}
 
-	if !matched && len(outputExtracts) == 0 {
+	if !matched && !hasExtract {
 		return nil
 	}
 	if len(ops.Matchers) > 0 && !matched {
 		return nil
 	}
 	cls := "match"
-	if len(outputExtracts) > 0 {
+	if hasExtract {
 		cls = "extract"
 	}
 	return &Finding{
 		TemplateID: tmplRef.ID, TemplateName: tmplRef.Name, Severity: tmplRef.Severity,
 		FilePath: filePath,
 		Class:    cls,
-		Matches:  findingMatches,
-		Extracts: findingExtracts,
+		Events:   events,
 		Result: &operators.Result{
-			Matched: matched, Extracted: len(outputExtracts) > 0,
-			Matches: resultMatches, Extracts: resultExtracts, OutputExtracts: outputExtracts,
+			Matched: matched, Extracted: hasExtract,
+			Events: events,
 		},
 	}
 }

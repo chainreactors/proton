@@ -41,7 +41,7 @@ func TestLineWriterBasic(t *testing.T) {
 	}
 	found := false
 	for _, f := range findings {
-		for _, e := range f.Extracts {
+		for _, e := range extractEvents(f) {
 			if e.Value == "SECRET_ABC123" {
 				found = true
 			}

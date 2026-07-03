@@ -206,7 +206,7 @@ func TestScanner_RegexExtractor(t *testing.T) {
 
 	require.Len(t, findings, 1)
 	require.NotNil(t, findings[0].Result)
-	require.Contains(t, findings[0].Result.OutputExtracts, "AKIAIOSFODNN7EXAMPLE")
+	require.Contains(t, findings[0].Result.OutputExtracts(), "AKIAIOSFODNN7EXAMPLE")
 }
 
 func TestScanner_RegexExtractor_GroupCapture(t *testing.T) {
@@ -232,7 +232,7 @@ func TestScanner_RegexExtractor_GroupCapture(t *testing.T) {
 	findings := collectFindings(t, scanner, dir)
 
 	require.Len(t, findings, 1)
-	extracts := findings[0].Result.OutputExtracts
+	extracts := findings[0].Result.OutputExtracts()
 	sort.Strings(extracts)
 	require.Equal(t, []string{"abc123", "def456"}, extracts)
 }
@@ -453,7 +453,7 @@ func TestScanner_LargeFile(t *testing.T) {
 
 	require.Len(t, findings, 1)
 	require.True(t, findings[0].Result.Matched)
-	require.Contains(t, findings[0].Result.OutputExtracts, "RSA PRIVATE KEY")
+	require.Contains(t, findings[0].Result.OutputExtracts(), "RSA PRIVATE KEY")
 }
 
 func TestScanner_Prefilter_Consistency(t *testing.T) {
@@ -480,7 +480,7 @@ func TestScanner_Prefilter_Consistency(t *testing.T) {
 	findings := collectFindings(t, scanner, dir)
 
 	require.Len(t, findings, 1)
-	extracts := findings[0].Result.OutputExtracts
+	extracts := findings[0].Result.OutputExtracts()
 	sort.Strings(extracts)
 	require.Equal(t, []string{"abc123", "secret"}, extracts)
 }
@@ -538,7 +538,7 @@ func TestScanner_MatcherWithExtractor(t *testing.T) {
 
 	require.Len(t, findings, 1)
 	require.True(t, findings[0].Result.Matched)
-	extracts := findings[0].Result.OutputExtracts
+	extracts := findings[0].Result.OutputExtracts()
 	sort.Strings(extracts)
 	require.Equal(t, []string{"hunter2", "secret99"}, extracts)
 }
@@ -728,7 +728,7 @@ func TestScanner_Archive_Tar(t *testing.T) {
 	require.Len(t, findings, 1)
 	require.Contains(t, findings[0].FilePath, "test.tar:secret.txt")
 	require.True(t, findings[0].Result.Matched)
-	require.Contains(t, findings[0].Result.OutputExtracts, "hunter2")
+	require.Contains(t, findings[0].Result.OutputExtracts(), "hunter2")
 }
 
 func TestScanner_Archive_TarGz(t *testing.T) {
@@ -743,7 +743,7 @@ func TestScanner_Archive_TarGz(t *testing.T) {
 
 	require.Len(t, findings, 1)
 	require.Contains(t, findings[0].FilePath, "test.tar.gz:config.yaml")
-	require.Contains(t, findings[0].Result.OutputExtracts, "s3cret")
+	require.Contains(t, findings[0].Result.OutputExtracts(), "s3cret")
 }
 
 func TestScanner_Archive_Zip(t *testing.T) {
@@ -759,7 +759,7 @@ func TestScanner_Archive_Zip(t *testing.T) {
 
 	require.Len(t, findings, 1)
 	require.Contains(t, findings[0].FilePath, "test.zip:dir/secret.env")
-	require.Contains(t, findings[0].Result.OutputExtracts, "zippass")
+	require.Contains(t, findings[0].Result.OutputExtracts(), "zippass")
 }
 
 func TestScanner_Archive_SkipsMediaInside(t *testing.T) {

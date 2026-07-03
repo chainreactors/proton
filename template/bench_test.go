@@ -101,8 +101,8 @@ func TestExecuteCorrectness(t *testing.T) {
 	if !result.Extracted {
 		t.Fatal("should extract secrets")
 	}
-	if len(result.OutputExtracts) < 2 {
-		t.Fatalf("expected at least 2 extracts, got %d: %v", len(result.OutputExtracts), result.OutputExtracts)
+	if len(result.OutputExtracts()) < 2 {
+		t.Fatalf("expected at least 2 extracts, got %d: %v", len(result.OutputExtracts()), result.OutputExtracts())
 	}
 
 	// ScanData
@@ -129,8 +129,8 @@ func TestExecute_MultiLineExtractMerge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(result.OutputExtracts) < 3 {
-		t.Fatalf("expected at least 3 extracts from 3 lines, got %d: %v", len(result.OutputExtracts), result.OutputExtracts)
+	if len(result.OutputExtracts()) < 3 {
+		t.Fatalf("expected at least 3 extracts from 3 lines, got %d: %v", len(result.OutputExtracts()), result.OutputExtracts())
 	}
 }
 
@@ -155,8 +155,8 @@ func TestExecute_Directory(t *testing.T) {
 	if !result.Extracted {
 		t.Fatal("directory scan should extract secrets")
 	}
-	if len(result.OutputExtracts) < 2 {
-		t.Fatalf("expected at least 2 extracts from dir, got %d: %v", len(result.OutputExtracts), result.OutputExtracts)
+	if len(result.OutputExtracts()) < 2 {
+		t.Fatalf("expected at least 2 extracts from dir, got %d: %v", len(result.OutputExtracts()), result.OutputExtracts())
 	}
 }
 

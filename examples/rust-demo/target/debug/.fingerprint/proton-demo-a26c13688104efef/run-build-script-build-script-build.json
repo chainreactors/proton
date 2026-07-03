@@ -1,0 +1,1 @@
+{"rustc":16696009966390864400,"features":"","declared_features":"","target":0,"profile":0,"path":0,"deps":[[5900672900800349331,"build_script_build",false,14159134978456374845]],"local":[{"RerunIfChanged":{"output":"debug/build/proton-demo-a26c13688104efef/output","paths":["libproton.a","libproton.h"]}}],"rustflags":[],"config":0,"compile_kind":0}

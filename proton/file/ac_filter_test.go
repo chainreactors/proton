@@ -208,7 +208,7 @@ func TestACFilter_RealScan(t *testing.T) {
 	ctx := protocols.NewScanContext(target, nil)
 	req.ExecuteWithResults(ctx, nil, nil, func(event *protocols.InternalWrappedEvent) {
 		if event != nil && event.OperatorsResult != nil {
-			findings += len(event.OperatorsResult.OutputExtracts)
+			findings += len(event.OperatorsResult.OutputExtracts())
 		}
 	})
 	elapsed := time.Since(start)

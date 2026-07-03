@@ -117,7 +117,7 @@ func (s *Scanner) scanMemBlock(data []byte, baseAddr uint64, label string, group
 							for _, w := range words {
 								results[tmplIdx].matcherHits[matcherIdx] = append(
 									results[tmplIdx].matcherHits[matcherIdx],
-									matchHit{Value: w, Line: 0, Offset: int(virtAddr)})
+									matchHit{Value: w.Value, Rule: w.Rule, Line: 0, Offset: int(virtAddr)})
 							}
 						}
 					case operators.BinaryMatcher:
@@ -125,7 +125,7 @@ func (s *Scanner) scanMemBlock(data []byte, baseAddr uint64, label string, group
 							for _, b := range bins {
 								results[tmplIdx].matcherHits[matcherIdx] = append(
 									results[tmplIdx].matcherHits[matcherIdx],
-									matchHit{Value: b, Line: 0, Offset: int(virtAddr)})
+									matchHit{Value: b.Value, Rule: b.Rule, Line: 0, Offset: int(virtAddr)})
 							}
 						}
 					}

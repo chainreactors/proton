@@ -1,0 +1,6 @@
+cargo:rustc-link-search=native=/mnt/chainreactors/proton/examples/rust-demo
+cargo:rustc-link-lib=static=proton
+cargo:rustc-link-lib=dylib=pthread
+cargo:rustc-link-lib=dylib=m
+cargo:rerun-if-changed=libproton.a
+cargo:rerun-if-changed=libproton.h

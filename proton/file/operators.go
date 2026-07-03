@@ -53,23 +53,24 @@ func (request *Request) quickExecute(dslMap protocols.InternalEvent) *operators.
 
 // matchWordsStatic is a fast path for WordsMatcher that skips common.Evaluate
 // when the matcher words contain no dynamic template expressions.
-func (request *Request) matchWordsStatic(matcher *operators.Matcher, corpus string) (bool, []string) {
+func (request *Request) matchWordsStatic(matcher *operators.Matcher, corpus string) (bool, []operators.MatchHit) {
 	if matcher.CaseInsensitive {
 		corpus = strings.ToLower(corpus)
 	}
-	var matchedWords []string
+	var matchedWords []operators.MatchHit
 	isAND := strings.EqualFold(matcher.Condition, "and")
 	for i, word := range matcher.Words {
 		if !strings.Contains(corpus, word) {
 			if isAND {
-				return matcher.ResultWithMatchedSnippet(false, []string{})
+				return matcher.ResultWithMatchedSnippet(false, nil)
 			}
 			continue
 		}
+		hit := operators.MatchHit{Value: word, Rule: word}
 		if !isAND && !matcher.MatchAll {
-			return matcher.ResultWithMatchedSnippet(true, []string{word})
+			return matcher.ResultWithMatchedSnippet(true, []operators.MatchHit{hit})
 		}
-		matchedWords = append(matchedWords, word)
+		matchedWords = append(matchedWords, hit)
 		if len(matcher.Words)-1 == i && !matcher.MatchAll {
 			return matcher.ResultWithMatchedSnippet(true, matchedWords)
 		}
@@ -77,16 +78,16 @@ func (request *Request) matchWordsStatic(matcher *operators.Matcher, corpus stri
 	if len(matchedWords) > 0 && matcher.MatchAll {
 		return matcher.ResultWithMatchedSnippet(true, matchedWords)
 	}
-	return matcher.ResultWithMatchedSnippet(false, []string{})
+	return matcher.ResultWithMatchedSnippet(false, nil)
 }
 
 // Match matches a generic data response again a given matcher
-func (request *Request) Match(data map[string]interface{}, matcher *operators.Matcher) (bool, []string) {
+func (request *Request) Match(data map[string]interface{}, matcher *operators.Matcher) (bool, []operators.MatchHit) {
 	itemStr, _ := request.getMatchPart(matcher.Part, data)
 
 	switch matcher.GetType() {
 	case operators.SizeMatcher:
-		return matcher.Result(matcher.MatchSize(len(itemStr))), []string{}
+		return matcher.Result(matcher.MatchSize(len(itemStr))), nil
 	case operators.WordsMatcher:
 		if request.staticWordMatchers[matcher] {
 			return request.matchWordsStatic(matcher, itemStr)
@@ -97,9 +98,9 @@ func (request *Request) Match(data map[string]interface{}, matcher *operators.Ma
 	case operators.BinaryMatcher:
 		return matcher.ResultWithMatchedSnippet(matcher.MatchBinary(itemStr))
 	case operators.DSLMatcher:
-		return matcher.Result(matcher.MatchDSL(data)), []string{}
+		return matcher.Result(matcher.MatchDSL(data)), nil
 	}
-	return false, []string{}
+	return false, nil
 }
 
 // Extract performs extracting operation for an extractor on model and returns true or false.
@@ -173,7 +174,7 @@ func (request *Request) MakeResultEventItem(wrapped *protocols.InternalWrappedEv
 		Path:             common.ToString(wrapped.InternalEvent["path"]),
 		Matched:          common.ToString(wrapped.InternalEvent["matched"]),
 		Host:             common.ToString(wrapped.InternalEvent["host"]),
-		ExtractedResults: wrapped.OperatorsResult.OutputExtracts,
+		ExtractedResults: wrapped.OperatorsResult.OutputExtracts(),
 		//Response:         common.ToString(wrapped.InternalEvent["raw"]),
 		Timestamp: time.Now(),
 	}

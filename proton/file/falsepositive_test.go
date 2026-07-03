@@ -240,3 +240,13 @@ func TestFP_ValidatePlaceholders(t *testing.T) {
 		require.Equal(t, tc.likely, isLikelySecret(tc.value), "isLikelySecret(%q)", tc.value)
 	}
 }
+
+func extractEvents(f Finding) []Event {
+	var out []Event
+	for _, ev := range f.Events {
+		if ev.Type == "extract" {
+			out = append(out, ev)
+		}
+	}
+	return out
+}

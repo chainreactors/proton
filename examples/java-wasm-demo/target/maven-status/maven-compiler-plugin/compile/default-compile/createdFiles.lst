@@ -1,0 +1,5 @@
+demo/ProtonWasmDemo.class
+demo/Benchmark.class
+demo/Benchmark$Rule.class
+demo/Benchmark$Wasm.class
+demo/Benchmark$ProtonLib.class

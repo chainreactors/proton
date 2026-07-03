@@ -207,20 +207,21 @@ func (r *Request) MakeResultEvent(wrapped *protocols.InternalWrappedEvent) []*pr
 		return nil
 	}
 
-	results := make([]*protocols.ResultEvent, 0, len(wrapped.OperatorsResult.Matches)+1)
+	matchNames := wrapped.OperatorsResult.MatchesByName()
+	extractNames := wrapped.OperatorsResult.ExtractsByName()
+	results := make([]*protocols.ResultEvent, 0, len(matchNames)+1)
 
-	// If we have multiple matchers with names, write each of them separately.
-	if len(wrapped.OperatorsResult.Matches) > 0 {
-		for k := range wrapped.OperatorsResult.Matches {
+	if len(matchNames) > 0 {
+		for name := range matchNames {
 			data := r.MakeResultEventItem(wrapped)
-			data.MatcherName = k
+			data.MatcherName = name
 			results = append(results, data)
 		}
-	} else if len(wrapped.OperatorsResult.Extracts) > 0 {
-		for k, v := range wrapped.OperatorsResult.Extracts {
+	} else if len(extractNames) > 0 {
+		for name, vals := range extractNames {
 			data := r.MakeResultEventItem(wrapped)
-			data.ExtractedResults = v
-			data.ExtractorName = k
+			data.ExtractorName = name
+			data.ExtractedResults = vals
 			results = append(results, data)
 		}
 	} else {
@@ -293,41 +294,14 @@ func (request *Request) findMatchesWithBytes(data []byte, input, filePath string
 				mergeOpResult(opResult, newOpResult)
 			}
 			if newOpResult.Matched || newOpResult.Extracted {
-				if newOpResult.Extracts != nil {
-					for expr, extracts := range newOpResult.Extracts {
-						for _, extract := range extracts {
-							fileMatches = append(fileMatches, FileMatch{
-								Data:      extract,
-								Extract:   true,
-								Line:      linesCount + 1,
-								ByteIndex: bytesCount,
-								Expr:      expr,
-								Raw:       lineContent,
-							})
-						}
-					}
-				}
-				if newOpResult.Matches != nil {
-					for expr, matches := range newOpResult.Matches {
-						for _, match := range matches {
-							fileMatches = append(fileMatches, FileMatch{
-								Data:      match,
-								Match:     true,
-								Line:      linesCount + 1,
-								ByteIndex: bytesCount,
-								Expr:      expr,
-								Raw:       lineContent,
-							})
-						}
-					}
-				}
-				for _, outputExtract := range newOpResult.OutputExtracts {
+				for _, ev := range newOpResult.Events {
 					fileMatches = append(fileMatches, FileMatch{
-						Data:      outputExtract,
-						Match:     true,
+						Data:      ev.Value,
+						Extract:   ev.Type == "extract",
+						Match:     ev.Type == "match",
 						Line:      linesCount + 1,
 						ByteIndex: bytesCount,
-						Expr:      outputExtract,
+						Expr:      ev.Name,
 						Raw:       lineContent,
 					})
 				}
@@ -396,41 +370,14 @@ func (request *Request) findMatchesWithReader(reader io.Reader, input, filePath 
 				mergeOpResult(opResult, newOpResult)
 			}
 			if newOpResult.Matched || newOpResult.Extracted {
-				if newOpResult.Extracts != nil {
-					for expr, extracts := range newOpResult.Extracts {
-						for _, extract := range extracts {
-							fileMatches = append(fileMatches, FileMatch{
-								Data:      extract,
-								Extract:   true,
-								Line:      linesCount + 1,
-								ByteIndex: bytesCount,
-								Expr:      expr,
-								Raw:       lineContent,
-							})
-						}
-					}
-				}
-				if newOpResult.Matches != nil {
-					for expr, matches := range newOpResult.Matches {
-						for _, match := range matches {
-							fileMatches = append(fileMatches, FileMatch{
-								Data:      match,
-								Match:     true,
-								Line:      linesCount + 1,
-								ByteIndex: bytesCount,
-								Expr:      expr,
-								Raw:       lineContent,
-							})
-						}
-					}
-				}
-				for _, outputExtract := range newOpResult.OutputExtracts {
+				for _, ev := range newOpResult.Events {
 					fileMatches = append(fileMatches, FileMatch{
-						Data:      outputExtract,
-						Match:     true,
+						Data:      ev.Value,
+						Extract:   ev.Type == "extract",
+						Match:     ev.Type == "match",
 						Line:      linesCount + 1,
 						ByteIndex: bytesCount,
-						Expr:      outputExtract,
+						Expr:      ev.Name,
 						Raw:       lineContent,
 					})
 				}
@@ -485,19 +432,7 @@ func mergeOpResult(dst, src *operators.Result) {
 	if src.Extracted {
 		dst.Extracted = true
 	}
-	for k, v := range src.Matches {
-		if dst.Matches == nil {
-			dst.Matches = make(map[string][]string)
-		}
-		dst.Matches[k] = append(dst.Matches[k], v...)
-	}
-	for k, v := range src.Extracts {
-		if dst.Extracts == nil {
-			dst.Extracts = make(map[string][]string)
-		}
-		dst.Extracts[k] = append(dst.Extracts[k], v...)
-	}
-	dst.OutputExtracts = append(dst.OutputExtracts, src.OutputExtracts...)
+	dst.Events = append(dst.Events, src.Events...)
 }
 
 func dumpResponse(event *protocols.InternalWrappedEvent, requestOptions *protocols.ExecuterOptions, filematches []FileMatch, filePath string) {

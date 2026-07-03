@@ -1,0 +1,1 @@
+/mnt/chainreactors/proton/examples/rust-demo/target/debug/proton-demo: /mnt/chainreactors/proton/examples/rust-demo/build.rs /mnt/chainreactors/proton/examples/rust-demo/libproton.a /mnt/chainreactors/proton/examples/rust-demo/libproton.h /mnt/chainreactors/proton/examples/rust-demo/src/main.rs

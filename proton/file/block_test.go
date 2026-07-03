@@ -49,7 +49,7 @@ func TestScanBlock(t *testing.T) {
 	assert.True(t, len(findings) > 0, "ScanBlock should find the pattern")
 	if len(findings) > 0 {
 		assert.Equal(t, "test:label", findings[0].FilePath)
-		assert.Contains(t, findings[0].Extracts[0].Value, "PROTON_BLOCK_TEST_SECRET123")
+		assert.Contains(t, extractEvents(findings[0])[0].Value, "PROTON_BLOCK_TEST_SECRET123")
 	}
 }
 
@@ -63,9 +63,9 @@ func TestScanMemBlock(t *testing.T) {
 	if len(findings) > 0 {
 		assert.Equal(t, "mem-test", findings[0].TemplateID)
 		assert.Equal(t, "pid:999", findings[0].FilePath)
-		assert.True(t, len(findings[0].Extracts) > 0)
-		assert.Contains(t, findings[0].Extracts[0].Value, "PROTON_MEM_TEST_SECRET")
-		assert.True(t, findings[0].Extracts[0].Offset > 0, "offset should be virtual address")
+		assert.True(t, len(extractEvents(findings[0])) > 0)
+		assert.Contains(t, extractEvents(findings[0])[0].Value, "PROTON_MEM_TEST_SECRET")
+		assert.True(t, extractEvents(findings[0])[0].Offset > 0, "offset should be virtual address")
 	}
 }
 
@@ -87,7 +87,7 @@ func TestScanMemBlockCaseInsensitive(t *testing.T) {
 	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0])
 	assert.True(t, len(findings) > 0, "case-insensitive regex should match mixed-case data")
 	if len(findings) > 0 {
-		assert.Contains(t, findings[0].Extracts[0].Value, "SECRET_TOKEN_AbCdEf123")
+		assert.Contains(t, extractEvents(findings[0])[0].Value, "SECRET_TOKEN_AbCdEf123")
 	}
 }
 
@@ -98,7 +98,7 @@ func TestScanMemBlockCaseSensitive(t *testing.T) {
 	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0])
 	assert.True(t, len(findings) > 0)
 	if len(findings) > 0 {
-		assert.Equal(t, "SECRET_EXACT_XYZ", findings[0].Extracts[0].Value)
+		assert.Equal(t, "SECRET_EXACT_XYZ", extractEvents(findings[0])[0].Value)
 	}
 }
 
@@ -114,8 +114,8 @@ func TestScanMemBlockBinaryData(t *testing.T) {
 	findings := scanner.scanMemBlock(data, 0x400000, "pid:1", scanner.Groups[0])
 	assert.True(t, len(findings) > 0, "should find AWS key in binary data")
 	if len(findings) > 0 {
-		assert.Contains(t, findings[0].Extracts[0].Value, "AKIAIOSFODNN7EXAMPLE")
-		assert.Equal(t, 0x400000+2000, findings[0].Extracts[0].Offset)
+		assert.Contains(t, extractEvents(findings[0])[0].Value, "AKIAIOSFODNN7EXAMPLE")
+		assert.Equal(t, 0x400000+2000, extractEvents(findings[0])[0].Offset)
 	}
 }
 
@@ -168,7 +168,7 @@ func TestScanMemBlockMultiplePatterns(t *testing.T) {
 	assert.True(t, len(findings) > 0)
 	values := make(map[string]bool)
 	for _, f := range findings {
-		for _, e := range f.Extracts {
+		for _, e := range extractEvents(f) {
 			values[e.Value] = true
 		}
 	}
@@ -197,7 +197,7 @@ func TestScanMemBlockDeduplication(t *testing.T) {
 	assert.True(t, len(findings) > 0)
 	totalExtracts := 0
 	for _, f := range findings {
-		totalExtracts += len(f.Extracts)
+		totalExtracts += len(extractEvents(f))
 	}
 	assert.Equal(t, 1, totalExtracts, "overlap dedup should produce exactly one extract")
 }
