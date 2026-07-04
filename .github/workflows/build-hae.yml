@@ -37,6 +37,10 @@ jobs:
         with:
           version: '0.13.0'
 
+      - name: Install UPX
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq upx-ucl
+
       - name: Build
         env:
           CC: zig cc -target ${{ matrix.zig_target }}
@@ -56,6 +60,14 @@ jobs:
             -o "out/${{ matrix.jna }}/${LIBNAME}" \
             ./cmd/export/
           rm -f out/${{ matrix.jna }}/*.h
+
+          echo "Before UPX:"
+          ls -lh out/${{ matrix.jna }}/
+          # UPX compress (skip arm64 cross-compiled — UPX can't compress foreign arch)
+          if [ "${{ matrix.goarch }}" = "amd64" ] && [ "${{ matrix.goos }}" != "windows" ]; then
+            upx --best --lzma "out/${{ matrix.jna }}/${LIBNAME}" || true
+          fi
+          echo "After UPX:"
           ls -lh out/${{ matrix.jna }}/
 
       - uses: actions/upload-artifact@v4
