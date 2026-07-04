@@ -77,8 +77,12 @@ github.com/chainreactors/fingers v1.2.1 h1:fIBejnL7m1AMgn/8B/jL/yGUDnm/l2l8iaGIf
 github.com/chainreactors/fingers v1.2.1/go.mod h1:HL+9nwb5HNXJMboiQ7Kwy00ZSTXYTAuWw9IrYIoARH8=
 github.com/chainreactors/logs v0.0.0-20260508055944-c678762ed15c h1:6Net2Mgo/qo6ADFBZJWWScKuMfZ0rbzLqSCVDuLKFdc=
 github.com/chainreactors/logs v0.0.0-20260508055944-c678762ed15c/go.mod h1:VrXmYPbNN5AVoo1sc5aeyPVBYqubMdb3KO/tn5rRZpo=
-github.com/chainreactors/utils v0.0.0-20260626175554-d3e25e531450 h1:jid2THKKoGUesM5EvDOieck+rMiS5hyk8bQOBlbMdz8=
-github.com/chainreactors/utils v0.0.0-20260626175554-d3e25e531450/go.mod h1:xwbUlFoSSxLHujyb8D48o1s2DqmEAxUNfxIy0DVUmcg=
+github.com/chainreactors/neutron v0.1.1-0.20260704022034-e0488801d4bf h1:K9RngJiCOm1aQlbE6oCrCm++xp8zE329nPNsW6/yUUQ=
+github.com/chainreactors/neutron v0.1.1-0.20260704022034-e0488801d4bf/go.mod h1:atWNGU57NTCzwyO913hzklQPfF0m+uN0OXUbaKyiSeI=
+github.com/chainreactors/utils v0.0.0-20260704034630-ef809fae5725 h1:Ao6riszv11QWVoA/gtJeN8Y1XVri+WTk3SgmqoBQ3Ss=
+github.com/chainreactors/utils v0.0.0-20260704034630-ef809fae5725/go.mod h1:xwbUlFoSSxLHujyb8D48o1s2DqmEAxUNfxIy0DVUmcg=
+github.com/chainreactors/utils/parsers v0.0.1 h1:qIXqVahWbpjOYB87HzXZadU6FHsgemsa1cqS6YeVQuA=
+github.com/chainreactors/utils/parsers v0.0.1/go.mod h1:S9lkpQ1I4wcBq0YEBde/UPmR061IPok3bLl7aPz6Vkk=
 github.com/charlievieth/fastwalk v1.0.14 h1:3Eh5uaFGwHZd8EGwTjJnSpBkfwfsak9h6ICgnWlhAyg=
 github.com/charlievieth/fastwalk v1.0.14/go.mod h1:diVcUreiU1aQ4/Wu3NbxxH4/KYdKpLDojrQ1Bb2KgNY=
 github.com/chzyer/logex v1.1.10/go.mod h1:+Ywpsq7O8HXn0nuIou7OrIPyXbp3wmkHB+jjWRnGsAI=

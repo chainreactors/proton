@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.chainreactors</groupId>
+    <artifactId>proton-hae</artifactId>
+    <version>0.1.0</version>
+    <packaging>jar</packaging>
+
+    <name>Proton HaE Engine</name>
+    <description>Java SDK for Proton HaE regex matching engine</description>
+
+    <properties>
+        <maven.compiler.source>11</maven.compiler.source>
+        <maven.compiler.target>11</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <jna.version>5.16.0</jna.version>
+        <skipNativeTests>true</skipNativeTests>
+        <native.platform></native.platform>
+        <jar.classifier></jar.classifier>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna</artifactId>
+            <version>${jna.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.13.2</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+                <configuration>
+                    <skipTests>${skipNativeTests}</skipTests>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.3.0</version>
+                <configuration>
+                    <classifier>${jar.classifier}</classifier>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- Fat JAR: all platforms in one JAR -->
+        <profile>
+            <id>allinone</id>
+            <properties>
+                <jar.classifier></jar.classifier>
+            </properties>
+            <build>
+                <resources>
+                    <resource>
+                        <directory>src/main/resources</directory>
+                    </resource>
+                    <resource>
+                        <directory>natives</directory>
+                        <targetPath>.</targetPath>
+                    </resource>
+                </resources>
+            </build>
+        </profile>
+
+        <!--
+            Standalone: single-platform JAR.
+            Usage: mvn package -Plinux-amd64
+                   mvn package -Plinux-arm64
+                   mvn package -Pwindows-amd64
+                   mvn package -Pdarwin-amd64
+                   mvn package -Pdarwin-arm64
+        -->
+        <profile>
+            <id>linux-amd64</id>
+            <properties>
+                <native.platform>linux-x86-64</native.platform>
+                <jar.classifier>linux-amd64</jar.classifier>
+            </properties>
+            <build>
+                <resources>
+                    <resource><directory>src/main/resources</directory></resource>
+                    <resource>
+                        <directory>natives/${native.platform}</directory>
+                        <targetPath>${native.platform}</targetPath>
+                    </resource>
+                </resources>
+            </build>
+        </profile>
+        <profile>
+            <id>linux-arm64</id>
+            <properties>
+                <native.platform>linux-aarch64</native.platform>
+                <jar.classifier>linux-arm64</jar.classifier>
+            </properties>
+            <build>
+                <resources>
+                    <resource><directory>src/main/resources</directory></resource>
+                    <resource>
+                        <directory>natives/${native.platform}</directory>
+                        <targetPath>${native.platform}</targetPath>
+                    </resource>
+                </resources>
+            </build>
+        </profile>
+        <profile>
+            <id>windows-amd64</id>
+            <properties>
+                <native.platform>win32-x86-64</native.platform>
+                <jar.classifier>windows-amd64</jar.classifier>
+            </properties>
+            <build>
+                <resources>
+                    <resource><directory>src/main/resources</directory></resource>
+                    <resource>
+                        <directory>natives/${native.platform}</directory>
+                        <targetPath>${native.platform}</targetPath>
+                    </resource>
+                </resources>
+            </build>
+        </profile>
+        <profile>
+            <id>darwin-amd64</id>
+            <properties>
+                <native.platform>darwin-x86-64</native.platform>
+                <jar.classifier>darwin-amd64</jar.classifier>
+            </properties>
+            <build>
+                <resources>
+                    <resource><directory>src/main/resources</directory></resource>
+                    <resource>
+                        <directory>natives/${native.platform}</directory>
+                        <targetPath>${native.platform}</targetPath>
+                    </resource>
+                </resources>
+            </build>
+        </profile>
+        <profile>
+            <id>darwin-arm64</id>
+            <properties>
+                <native.platform>darwin-aarch64</native.platform>
+                <jar.classifier>darwin-arm64</jar.classifier>
+            </properties>
+            <build>
+                <resources>
+                    <resource><directory>src/main/resources</directory></resource>
+                    <resource>
+                        <directory>natives/${native.platform}</directory>
+                        <targetPath>${native.platform}</targetPath>
+                    </resource>
+                </resources>
+            </build>
+        </profile>
+
+        <!-- Enable integration tests (combine with any build profile) -->
+        <profile>
+            <id>integration</id>
+            <properties>
+                <skipNativeTests>false</skipNativeTests>
+            </properties>
+        </profile>
+    </profiles>
+</project>
