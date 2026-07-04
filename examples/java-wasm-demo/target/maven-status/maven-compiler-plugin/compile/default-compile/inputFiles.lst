@@ -1,1 +1,5 @@
 /mnt/chainreactors/proton/examples/java-wasm-demo/src/main/java/demo/ProtonWasmDemo.java
+/mnt/chainreactors/proton/examples/java-wasm-demo/src/main/java/demo/TinyGoBench.java
+/mnt/chainreactors/proton/examples/java-wasm-demo/src/main/java/demo/TinyGoSimple.java
+/mnt/chainreactors/proton/examples/java-wasm-demo/src/main/java/demo/Benchmark.java
+/mnt/chainreactors/proton/examples/java-wasm-demo/src/main/java/demo/HaEEngineTest.java

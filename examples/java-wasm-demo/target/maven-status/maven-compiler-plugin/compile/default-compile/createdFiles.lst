@@ -1,5 +1,11 @@
-demo/ProtonWasmDemo.class
+demo/TinyGoBench$Rule.class
 demo/Benchmark.class
+demo/HaEEngineTest.class
 demo/Benchmark$Rule.class
-demo/Benchmark$Wasm.class
 demo/Benchmark$ProtonLib.class
+demo/ProtonWasmDemo.class
+demo/TinyGoBench$TinyGoEngine.class
+demo/HaEEngineTest$ProtonHaE.class
+demo/TinyGoSimple.class
+demo/Benchmark$Wasm.class
+demo/TinyGoBench.class
