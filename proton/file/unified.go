@@ -534,6 +534,20 @@ func (s *Scanner) readZip(archivePath string) []FileContent {
 	return contents
 }
 
+type TemplateInfo struct {
+	ID       string
+	Name     string
+	Severity string
+}
+
+func (g *ScanGroup) Templates() []TemplateInfo {
+	out := make([]TemplateInfo, len(g.templates))
+	for i, t := range g.templates {
+		out[i] = TemplateInfo{ID: t.ID, Name: t.Name, Severity: t.Severity}
+	}
+	return out
+}
+
 func (g *ScanGroup) MatchesFile(path, ext string) bool {
 	if IsArchiveExt(ext) {
 		return true
