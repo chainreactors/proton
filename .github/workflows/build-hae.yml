@@ -20,9 +20,9 @@ jobs:
     strategy:
       matrix:
         include:
-          - {goos: linux,   goarch: amd64, ext: so,  jna: linux-x86-64,    zig_target: x86_64-linux-gnu}
-          - {goos: linux,   goarch: arm64, ext: so,  jna: linux-aarch64,   zig_target: aarch64-linux-gnu}
-          - {goos: windows, goarch: amd64, ext: dll, jna: win32-x86-64,    zig_target: x86_64-windows-gnu}
+          - {goos: linux,   goarch: amd64, ext: so,  jna: linux-x86-64,  zig_target: x86_64-linux-gnu}
+          - {goos: linux,   goarch: arm64, ext: so,  jna: linux-aarch64, zig_target: aarch64-linux-gnu}
+          - {goos: windows, goarch: amd64, ext: dll, jna: win32-x86-64,  zig_target: x86_64-windows-gnu}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,7 +45,7 @@ jobs:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
         run: |
-          mkdir -p ${{ matrix.jna }}
+          mkdir -p out/${{ matrix.jna }}
           if [ "${{ matrix.goos }}" = "windows" ]; then
             LIBNAME="proton-hae.${{ matrix.ext }}"
           else
@@ -53,14 +53,15 @@ jobs:
           fi
           go build -buildmode=c-shared \
             -ldflags="-s -w" \
-            -o "${{ matrix.jna }}/${LIBNAME}" \
+            -o "out/${{ matrix.jna }}/${LIBNAME}" \
             ./cmd/export/
-          ls -lh ${{ matrix.jna }}/
+          rm -f out/${{ matrix.jna }}/*.h
+          ls -lh out/${{ matrix.jna }}/
 
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.jna }}
-          path: ${{ matrix.jna }}/
+          path: out/
 
   build-darwin:
     runs-on: macos-latest
@@ -84,17 +85,18 @@ jobs:
           GOOS: darwin
           GOARCH: ${{ matrix.goarch }}
         run: |
-          mkdir -p ${{ matrix.jna }}
+          mkdir -p out/${{ matrix.jna }}
           go build -buildmode=c-shared \
             -ldflags="-s -w" \
-            -o "${{ matrix.jna }}/libproton-hae.dylib" \
+            -o "out/${{ matrix.jna }}/libproton-hae.dylib" \
             ./cmd/export/
-          ls -lh ${{ matrix.jna }}/
+          rm -f out/${{ matrix.jna }}/*.h
+          ls -lh out/${{ matrix.jna }}/
 
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.jna }}
-          path: ${{ matrix.jna }}/
+          path: out/
 
   package:
     needs: [build-linux-windows, build-darwin]
