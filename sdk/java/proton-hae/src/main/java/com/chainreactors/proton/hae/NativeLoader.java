@@ -4,7 +4,7 @@ import com.sun.jna.Native;
 
 final class NativeLoader {
 
-    static final String LIB_NAME = "proton-hae";
+    static final String LIB_NAME = "engine";
     static final String PATH_PROPERTY = "proton.hae.library.path";
 
     private NativeLoader() {}
