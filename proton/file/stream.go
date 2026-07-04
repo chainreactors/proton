@@ -66,7 +66,7 @@ func (lw *LineWriter) Close() error {
 func (lw *LineWriter) scanLine(line []byte) {
 	data := append(line, '\n')
 	for _, group := range lw.scanner.Groups {
-		findings := lw.scanner.ScanData(data, lw.label, group)
+		findings := lw.scanner.FindAll(data, lw.label, group)
 		if len(findings) > 0 {
 			atomic.AddInt64(&lw.scanner.Stats.Findings, int64(len(findings)))
 			for _, f := range findings {
@@ -133,7 +133,7 @@ func (bw *BlockWriter) Close() error {
 
 func (bw *BlockWriter) scanWindow(data []byte) {
 	for _, group := range bw.scanner.Groups {
-		findings := bw.scanner.ScanBlock(data, bw.label, group)
+		findings := bw.scanner.FindAll(data, bw.label, group, WithBlockScan())
 		if len(findings) > 0 {
 			atomic.AddInt64(&bw.scanner.Stats.Findings, int64(len(findings)))
 			for _, f := range findings {

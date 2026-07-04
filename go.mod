@@ -8,7 +8,7 @@ require (
 	github.com/chainreactors/fingers v1.2.1
 	github.com/chainreactors/neutron v0.1.1-0.20260703124839-c4091ad1e02d
 	github.com/chainreactors/utils v0.0.0-20260626175554-d3e25e531450
-	github.com/chainreactors/utils/parsers v0.0.0-20260703124640-175b2abe30c2
+	github.com/chainreactors/utils/parsers v0.0.0
 	github.com/charlievieth/fastwalk v1.0.14
 	github.com/edsrzf/mmap-go v1.2.0
 	github.com/gobwas/glob v0.2.3
@@ -45,5 +45,5 @@ require (
 	github.com/xi2/xz v0.0.0-20171230120015-48954b6210f8 // indirect
 	go.yaml.in/yaml/v2 v2.4.2 // indirect
 	golang.org/x/sys v0.30.0 // indirect
-	golang.org/x/text v0.3.7 // indirect
 )
+

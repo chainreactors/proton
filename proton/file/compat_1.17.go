@@ -128,7 +128,7 @@ func (request *Request) extractRegexRE2(extractor *operators.Extractor, corpus s
 
 // --- archive fallback (mholt/archiver v3) ---
 
-func (s *Scanner) scanArchiveFallback(archivePath string, group *scanGroup) []Finding {
+func (s *Scanner) scanArchiveFallback(archivePath string, group *ScanGroup) []Finding {
 	ar, _ := archiver.ByExtension(archivePath)
 	if ar == nil {
 		return nil
@@ -157,7 +157,7 @@ func (s *Scanner) scanArchiveFallback(archivePath string, group *scanGroup) []Fi
 			return nil
 		}
 		entryPath := fmt.Sprintf("%s:%s", archivePath, f.Name())
-		findings = append(findings, s.scanData(data, entryPath, group)...)
+		findings = append(findings, s.findAllLines(data, entryPath, group, false)...)
 		return nil
 	})
 	return findings

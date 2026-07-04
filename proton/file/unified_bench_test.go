@@ -282,7 +282,7 @@ func BenchmarkProcessFile(b *testing.B) {
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				for _, c := range scanner.ReadFile(filePath, group) {
-					scanner.ScanData(c.Data, c.Label, group)
+					scanner.FindAll(c.Data, c.Label, group)
 				}
 			}
 		})
@@ -932,7 +932,7 @@ func BenchmarkProtonScanData(b *testing.B) {
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				for _, group := range scanner.Groups {
-					scanner.scanData(body, "bench.js", group)
+					scanner.FindAll(body, "bench.js", group)
 				}
 			}
 		})

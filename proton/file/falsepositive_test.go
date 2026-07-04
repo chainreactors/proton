@@ -25,7 +25,7 @@ type classCase struct {
 func runClassCases(t *testing.T, scanner *Scanner, cases []classCase) {
 	t.Helper()
 	for _, tc := range cases {
-		findings := scanner.ScanData([]byte(tc.content), tc.label, scanner.Groups[0])
+		findings := scanner.FindAll([]byte(tc.content), tc.label, scanner.Groups[0])
 		if tc.wantNone {
 			require.Len(t, findings, 0, "%s: should have 0 findings", tc.label)
 			continue

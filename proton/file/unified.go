@@ -38,19 +38,33 @@ type ruleRef struct {
 	numExtractors int
 }
 
-type ScanGroup = scanGroup
+// ScanGroup holds a set of rules grouped by file extension filter,
+// along with precomputed matching state. Treat as an opaque handle
+// returned by NewScanner — pass it to FindAll and MatchesFile.
+type ScanGroup struct {
+	allExtensions bool
+	extensions    map[string]struct{}
+	useTextOnly   bool
+	denyList      map[string]struct{}
 
-type scanGroup struct {
-	AllExtensions bool
-	Extensions    map[string]struct{}
-	UseTextOnly   bool
-	DenyList      map[string]struct{}
-
-	Templates      []*ruleRef
+	templates      []*ruleRef
 	patternSources []patternSource
 	prefilter      *linePrefilter
 	index          *patternIndex
 }
+
+// FindOption configures a FindAll call.
+type FindOption func(*findOpts)
+
+type findOpts struct {
+	fullMatch      bool
+	skipValidation bool
+	blockScan      bool
+}
+
+func WithFullMatch() FindOption      { return func(o *findOpts) { o.fullMatch = true } }
+func WithSkipValidation() FindOption { return func(o *findOpts) { o.skipValidation = true } }
+func WithBlockScan() FindOption      { return func(o *findOpts) { o.blockScan = true } }
 
 type patternIndex struct {
 	ac               *ahocorasick.Automaton
@@ -73,7 +87,7 @@ type fileResult struct {
 
 type Event = parsers.TemplateEvent
 
-type Finding = parsers.ProtonFinding
+type Finding = parsers.FindingResult
 
 type ScanStats struct {
 	Files    int64
@@ -89,7 +103,7 @@ func (s ScanStats) HumanBytes() string {
 }
 
 type Scanner struct {
-	Groups  []*scanGroup
+	Groups  []*ScanGroup
 	Options *protocols.ExecuterOptions
 	Stats   ScanStats
 }
@@ -114,7 +128,7 @@ func extensionKey(req *Request) string {
 }
 
 func NewScanner(inputs []Rule, opts *protocols.ExecuterOptions) *Scanner {
-	groupMap := make(map[string]*scanGroup)
+	groupMap := make(map[string]*ScanGroup)
 
 	for inputIdx := range inputs {
 		input := &inputs[inputIdx]
@@ -122,29 +136,29 @@ func NewScanner(inputs []Rule, opts *protocols.ExecuterOptions) *Scanner {
 			key := extensionKey(req)
 			group, ok := groupMap[key]
 			if !ok {
-				group = &scanGroup{
-					AllExtensions: req.allExtensions,
-					Extensions:    make(map[string]struct{}),
-					DenyList:      make(map[string]struct{}),
+				group = &ScanGroup{
+					allExtensions: req.allExtensions,
+					extensions:    make(map[string]struct{}),
+					denyList:      make(map[string]struct{}),
 				}
 				groupMap[key] = group
 			}
 			for ext := range req.extensions {
-				group.Extensions[ext] = struct{}{}
+				group.extensions[ext] = struct{}{}
 			}
 			for deny := range req.denyList {
-				group.DenyList[deny] = struct{}{}
+				group.denyList[deny] = struct{}{}
 			}
 			if req.useTextOnly {
-				group.UseTextOnly = true
+				group.useTextOnly = true
 			}
 			tmplRef := &ruleRef{ID: input.ID, Severity: input.Severity, Name: input.Name, Request: req}
 			if req.CompiledOperators != nil {
 				tmplRef.numMatchers = len(req.CompiledOperators.Matchers)
 				tmplRef.numExtractors = len(req.CompiledOperators.Extractors)
 			}
-			tmplIdx := len(group.Templates)
-			group.Templates = append(group.Templates, tmplRef)
+			tmplIdx := len(group.templates)
+			group.templates = append(group.templates, tmplRef)
 
 			if req.CompiledOperators != nil {
 				for mIdx, matcher := range req.CompiledOperators.Matchers {
@@ -170,9 +184,9 @@ func NewScanner(inputs []Rule, opts *protocols.ExecuterOptions) *Scanner {
 		}
 	}
 
-	groups := make([]*scanGroup, 0, len(groupMap))
+	groups := make([]*ScanGroup, 0, len(groupMap))
 	for _, group := range groupMap {
-		group.prefilter = buildGroupPrefilter(group.Templates)
+		group.prefilter = buildGroupPrefilter(group.templates)
 		group.index = buildPatternIndex(group.patternSources)
 		groups = append(groups, group)
 	}
@@ -375,7 +389,7 @@ func (s *Scanner) ReadFile(path string, group *ScanGroup) []FileContent {
 		return nil
 	}
 
-	if group.UseTextOnly {
+	if group.useTextOnly {
 		if ext == "" || !IsTextExt(ext) {
 			sample := data
 			if len(sample) > 1024 {
@@ -417,7 +431,7 @@ func readFileData(path string, size int64) []byte {
 	return data
 }
 
-func (s *Scanner) readArchive(archivePath string, group *scanGroup) []FileContent {
+func (s *Scanner) readArchive(archivePath string, group *ScanGroup) []FileContent {
 	ext := strings.ToLower(filepath.Ext(archivePath))
 	switch ext {
 	case ".tar":
@@ -520,19 +534,19 @@ func (s *Scanner) readZip(archivePath string) []FileContent {
 	return contents
 }
 
-func (g *scanGroup) MatchesFile(path, ext string) bool {
+func (g *ScanGroup) MatchesFile(path, ext string) bool {
 	if IsArchiveExt(ext) {
 		return true
 	}
-	if !g.AllExtensions {
-		if _, ok := g.Extensions[ext]; !ok {
+	if !g.allExtensions {
+		if _, ok := g.extensions[ext]; !ok {
 			return false
 		}
 	}
-	if _, ok := g.DenyList[ext]; ok {
+	if _, ok := g.denyList[ext]; ok {
 		return false
 	}
-	if g.UseTextOnly && ext != "" {
+	if g.useTextOnly && ext != "" {
 		if !IsTextExt(ext) {
 			return false
 		}
@@ -540,24 +554,29 @@ func (g *scanGroup) MatchesFile(path, ext string) bool {
 	return true
 }
 
-// ScanBlock runs the sliding-window matching pipeline on a binary data block.
-// Unlike ScanData (which splits by newline), ScanBlock treats data as a contiguous
-// binary buffer and uses a sliding window for matching. Use this for non-text data
-// sources such as process memory, network streams, or binary files.
-func (s *Scanner) ScanBlock(data []byte, label string, group *ScanGroup) []Finding {
-	return s.scanMemBlock(data, 0, label, group)
+// FindAll runs all patterns against the data and returns findings.
+//
+//	scanner.FindAll(data, label, group)                       // line-by-line (default)
+//	scanner.FindAll(data, label, group, WithFullMatch())      // whole-content matching
+//	scanner.FindAll(data, label, group, WithBlockScan())      // sliding-window for binary data
+//	scanner.FindAll(data, label, group, WithSkipValidation()) // skip false-positive filter
+func (s *Scanner) FindAll(data []byte, label string, group *ScanGroup, opts ...FindOption) []Finding {
+	var cfg findOpts
+	for _, o := range opts {
+		o(&cfg)
+	}
+	if cfg.blockScan {
+		return s.scanMemBlock(data, 0, label, group, cfg.skipValidation)
+	}
+	if cfg.fullMatch {
+		return s.findAllFull(data, label, group, cfg.skipValidation)
+	}
+	return s.findAllLines(data, label, group, cfg.skipValidation)
 }
 
-// ScanData runs the line-scanning pipeline on in-memory content and returns findings.
-// This is the primary entry point for callers that already have the data in memory
-// (e.g. spray processing HTTP response bodies).
-func (s *Scanner) ScanData(data []byte, filePath string, group *scanGroup) []Finding {
-	return s.scanData(data, filePath, group)
-}
-
-// scanData runs the line-scanning pipeline on raw content and returns findings.
-func (s *Scanner) scanData(data []byte, filePath string, group *scanGroup) []Finding {
-	results := s.initFileResults(group.Templates)
+// findAllLines runs the line-scanning pipeline on raw content and returns findings.
+func (s *Scanner) findAllLines(data []byte, filePath string, group *ScanGroup, skipValidation bool) []Finding {
+	results := s.initFileResults(group.templates)
 
 	srcBuf := make([]int, 0, len(group.patternSources))
 	srcSeen := make([]bool, len(group.patternSources))
@@ -622,7 +641,7 @@ func (s *Scanner) scanData(data []byte, filePath string, group *scanGroup) []Fin
 			}
 		}
 
-		for tmplIdx, tmplRef := range group.Templates {
+		for tmplIdx, tmplRef := range group.templates {
 			req := tmplRef.Request
 			if req.CompiledOperators == nil {
 				continue
@@ -651,13 +670,105 @@ func (s *Scanner) scanData(data []byte, filePath string, group *scanGroup) []Fin
 	}
 
 	var findings []Finding
-	for tmplIdx, tmplRef := range group.Templates {
+	for tmplIdx, tmplRef := range group.templates {
 		res := &results[tmplIdx]
-		if finding := buildFinding(tmplRef, res, filePath); finding != nil {
+		if finding := buildFinding(tmplRef, res, filePath, skipValidation); finding != nil {
 			findings = append(findings, *finding)
 		}
 	}
 	return findings
+}
+
+// findAllFull runs all patterns against the full content without line splitting.
+func (s *Scanner) findAllFull(data []byte, label string, group *ScanGroup, skipValidation bool) []Finding {
+	results := s.initFileResults(group.templates)
+	content := string(data)
+
+	srcBuf := make([]int, 0, len(group.patternSources))
+	srcSeen := make([]bool, len(group.patternSources))
+
+	relevant := group.index.relevantSources(content, &srcBuf, srcSeen)
+	for _, srcIdx := range relevant {
+		src := &group.patternSources[srcIdx]
+		re := getOrCompileRE2(src.Pattern)
+		if re == nil {
+			continue
+		}
+		if src.IsExtractor {
+			matches := re.FindAllStringSubmatch(content, -1)
+			res := &results[src.TemplateIdx]
+			for _, m := range matches {
+				val := extractGroupValue(m, src.RegexGroup)
+				if val == "" {
+					continue
+				}
+				res.extractorHits[src.OperatorIdx] = append(
+					res.extractorHits[src.OperatorIdx],
+					matchHit{Value: val, Rule: src.Pattern})
+			}
+		} else {
+			if re.MatchString(content) {
+				matched := re.FindAllString(content, -1)
+				res := &results[src.TemplateIdx]
+				for _, val := range matched {
+					res.matcherHits[src.OperatorIdx] = append(
+						res.matcherHits[src.OperatorIdx],
+						matchHit{Value: val, Rule: src.Pattern})
+				}
+			}
+		}
+	}
+
+	for tmplIdx, tmplRef := range group.templates {
+		req := tmplRef.Request
+		if req.CompiledOperators == nil {
+			continue
+		}
+		for matcherIdx, matcher := range req.CompiledOperators.Matchers {
+			switch matcher.GetType() {
+			case operators.WordsMatcher:
+				if matched, words := req.matchWordsOnCorpus(matcher, content); matched {
+					for _, w := range words {
+						results[tmplIdx].matcherHits[matcherIdx] = append(
+							results[tmplIdx].matcherHits[matcherIdx],
+							matchHit{Value: w.Value, Rule: w.Rule})
+					}
+				}
+			case operators.BinaryMatcher:
+				if matched, bins := matcher.MatchBinary(content); matched {
+					for _, b := range bins {
+						results[tmplIdx].matcherHits[matcherIdx] = append(
+							results[tmplIdx].matcherHits[matcherIdx],
+							matchHit{Value: b.Value, Rule: b.Rule})
+					}
+				}
+			}
+		}
+	}
+
+	var findings []Finding
+	for tmplIdx, tmplRef := range group.templates {
+		res := &results[tmplIdx]
+		if finding := buildFinding(tmplRef, res, label, skipValidation); finding != nil {
+			findings = append(findings, *finding)
+		}
+	}
+	return findings
+}
+
+// extractGroupValue mirrors the raw HaE engine's group extraction with fallback:
+// try the requested group, fall back to group 1, then group 0 (full match).
+func extractGroupValue(m []string, group int) string {
+	if group > 0 && group < len(m) {
+		return m[group]
+	}
+	if len(m) > 1 {
+		return m[1]
+	}
+	if len(m) > 0 {
+		return m[0]
+	}
+	return ""
 }
 
 const maxArchiveEntries = 10000
@@ -685,7 +796,7 @@ func (request *Request) matchWordsOnCorpus(matcher *operators.Matcher, corpus st
 	return matcher.ResultWithMatchedSnippet(matcher.MatchWords(corpus, data))
 }
 
-func buildFinding(tmplRef *ruleRef, res *fileResult, filePath string) *Finding {
+func buildFinding(tmplRef *ruleRef, res *fileResult, filePath string, skipSecretFilter bool) *Finding {
 	req := tmplRef.Request
 	ops := req.CompiledOperators
 	if ops == nil {
@@ -729,7 +840,7 @@ func buildFinding(tmplRef *ruleRef, res *fileResult, filePath string) *Finding {
 			name = fmt.Sprintf("extractor-%d", idx)
 		}
 		for _, h := range hits {
-			if !isLikelySecret(h.Value) {
+			if !skipSecretFilter && !isLikelySecret(h.Value) {
 				continue
 			}
 			events = append(events, Event{Type: "extract", Name: name, Rule: h.Rule, Value: h.Value, Line: h.Line, Offset: h.Offset})
@@ -750,13 +861,15 @@ func buildFinding(tmplRef *ruleRef, res *fileResult, filePath string) *Finding {
 		cls = "extract"
 	}
 	return &Finding{
-		TemplateID: tmplRef.ID, TemplateName: tmplRef.Name, Severity: tmplRef.Severity,
+		Result: parsers.Result{
+			TemplateID:   tmplRef.ID,
+			TemplateName: tmplRef.Name,
+			Severity:     tmplRef.Severity,
+			Matched:      matched,
+			Extracted:    hasExtract,
+			Events:       events,
+		},
 		FilePath: filePath,
 		Class:    cls,
-		Events:   events,
-		Result: &operators.Result{
-			Matched: matched, Extracted: hasExtract,
-			Events: events,
-		},
 	}
 }

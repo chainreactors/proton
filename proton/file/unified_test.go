@@ -50,7 +50,7 @@ func scanDir(s *Scanner, target string, callback func(Finding)) error {
 	numWorkers := runtime.NumCPU()
 	type job struct {
 		path  string
-		group *scanGroup
+		group *ScanGroup
 	}
 	jobCh := make(chan job, numWorkers*256)
 	var cbMu sync.Mutex
@@ -62,7 +62,7 @@ func scanDir(s *Scanner, target string, callback func(Finding)) error {
 			defer wg.Done()
 			for j := range jobCh {
 				for _, c := range s.ReadFile(j.path, j.group) {
-					findings := s.ScanData(c.Data, c.Label, j.group)
+					findings := s.FindAll(c.Data, c.Label, j.group)
 					if len(findings) > 0 {
 						atomic.AddInt64(&s.Stats.Findings, int64(len(findings)))
 						cbMu.Lock()

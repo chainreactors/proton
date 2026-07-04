@@ -226,7 +226,7 @@ func ProtonMatchScanner(data *C.char, length C.int) *C.char {
 
 	var results []MatchResult
 	for _, group := range s.Groups {
-		findings := s.ScanData(goData, "http", group)
+		findings := s.FindAll(goData, "http", group)
 		for _, f := range findings {
 			// Map finding back to rule metadata
 			var m ruleMeta

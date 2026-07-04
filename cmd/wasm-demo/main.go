@@ -238,7 +238,7 @@ func matchScanner(ptr uint32, length uint32) uint32 {
 
 	var results []MatchResult
 	for _, group := range s.Groups {
-		findings := s.ScanData(goData, "http", group)
+		findings := s.FindAll(goData, "http", group)
 		for _, f := range findings {
 			var m ruleMeta
 			for _, rm := range meta {

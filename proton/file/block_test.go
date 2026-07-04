@@ -44,7 +44,7 @@ func TestScanBlock(t *testing.T) {
 	scanner := memScanner([]string{`PROTON_BLOCK_TEST_[A-Z0-9_]+`})
 
 	data := []byte("prefix\x00\x00PROTON_BLOCK_TEST_SECRET123\x00\x00suffix")
-	findings := scanner.ScanBlock(data, "test:label", scanner.Groups[0])
+	findings := scanner.FindAll(data, "test:label", scanner.Groups[0], WithBlockScan())
 
 	assert.True(t, len(findings) > 0, "ScanBlock should find the pattern")
 	if len(findings) > 0 {
@@ -57,7 +57,7 @@ func TestScanMemBlock(t *testing.T) {
 	scanner := memScanner([]string{`PROTON_MEM_TEST_SECRET_[A-Z0-9_]+`})
 
 	data := []byte("some prefix data\x00\x00PROTON_MEM_TEST_SECRET_XYZ789\x00\x00more binary data")
-	findings := scanner.scanMemBlock(data, 0x7f0000001000, "pid:999", scanner.Groups[0])
+	findings := scanner.scanMemBlock(data, 0x7f0000001000, "pid:999", scanner.Groups[0], false)
 
 	assert.True(t, len(findings) > 0, "should find the secret in memory block")
 	if len(findings) > 0 {
@@ -76,7 +76,7 @@ func TestScanMemBlockSlidingWindow(t *testing.T) {
 	data := make([]byte, MemWindowSize+1024)
 	copy(data[pos:], []byte("BOUNDARY_PATTERN_FOUND"))
 
-	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0])
+	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0], false)
 	assert.True(t, len(findings) > 0, "should find pattern near window boundary")
 }
 
@@ -84,7 +84,7 @@ func TestScanMemBlockCaseInsensitive(t *testing.T) {
 	scanner := memScanner([]string{`(?i)secret_token_[a-z0-9]+`})
 
 	data := []byte("\x00\x00SECRET_TOKEN_AbCdEf123\x00\x00")
-	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0])
+	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0], false)
 	assert.True(t, len(findings) > 0, "case-insensitive regex should match mixed-case data")
 	if len(findings) > 0 {
 		assert.Contains(t, extractEvents(findings[0])[0].Value, "SECRET_TOKEN_AbCdEf123")
@@ -95,7 +95,7 @@ func TestScanMemBlockCaseSensitive(t *testing.T) {
 	scanner := memScanner([]string{`SECRET_EXACT_[A-Z]+`})
 
 	data := []byte("\x00secret_exact_abc\x00SECRET_EXACT_XYZ\x00")
-	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0])
+	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0], false)
 	assert.True(t, len(findings) > 0)
 	if len(findings) > 0 {
 		assert.Equal(t, "SECRET_EXACT_XYZ", extractEvents(findings[0])[0].Value)
@@ -111,7 +111,7 @@ func TestScanMemBlockBinaryData(t *testing.T) {
 	}
 	copy(data[2000:], []byte("AKIAIOSFODNN7EXAMPLE1"))
 
-	findings := scanner.scanMemBlock(data, 0x400000, "pid:1", scanner.Groups[0])
+	findings := scanner.scanMemBlock(data, 0x400000, "pid:1", scanner.Groups[0], false)
 	assert.True(t, len(findings) > 0, "should find AWS key in binary data")
 	if len(findings) > 0 {
 		assert.Contains(t, extractEvents(findings[0])[0].Value, "AKIAIOSFODNN7EXAMPLE")
@@ -123,7 +123,7 @@ func TestScanMemBlockNullBytes(t *testing.T) {
 	scanner := memScanner([]string{`password=[^\x00]+`})
 
 	data := []byte("\x00\x00\x00password=hunter2\x00\x00\x00")
-	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0])
+	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0], false)
 	assert.True(t, len(findings) > 0, "should match across null byte boundaries")
 }
 
@@ -131,7 +131,7 @@ func TestScanMemBlockWordMatcher(t *testing.T) {
 	scanner := memScannerWithMatchers([]string{"MAGIC_WORD_PRESENT"})
 
 	data := []byte("\x00binary\x00MAGIC_WORD_PRESENT\x00more\x00")
-	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0])
+	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0], false)
 	assert.True(t, len(findings) > 0, "word matcher should work on binary memory")
 }
 
@@ -143,7 +143,7 @@ func TestScanMemBlockNoMatch(t *testing.T) {
 		data[i] = byte(i % 256)
 	}
 
-	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0])
+	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0], false)
 	assert.Equal(t, 0, len(findings))
 }
 
@@ -164,7 +164,7 @@ func TestScanMemBlockMultiplePatterns(t *testing.T) {
 
 	data := []byte("prefix AKIAIOSFODNN7EXAMPLE1 middle ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef1234 suffix")
 
-	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0])
+	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0], false)
 	assert.True(t, len(findings) > 0)
 	values := make(map[string]bool)
 	for _, f := range findings {
@@ -193,7 +193,7 @@ func TestScanMemBlockDeduplication(t *testing.T) {
 	data := make([]byte, MemWindowSize*2)
 	copy(data[pos:], []byte("DEDUP_TOKEN_ALPHA"))
 
-	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0])
+	findings := scanner.scanMemBlock(data, 0x1000, "pid:1", scanner.Groups[0], false)
 	assert.True(t, len(findings) > 0)
 	totalExtracts := 0
 	for _, f := range findings {
@@ -321,7 +321,7 @@ func BenchmarkMemBlockThroughput(b *testing.B) {
 			b.SetBytes(int64(len(data)))
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				scanner.scanMemBlock(data, 0x7f0000000000, "pid:bench", group)
+				scanner.scanMemBlock(data, 0x7f0000000000, "pid:bench", group, false)
 			}
 		})
 	}

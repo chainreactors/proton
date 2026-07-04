@@ -82,7 +82,7 @@ func (t *Template) ScanData(data []byte, label string) []file.Finding {
 	}
 	var findings []file.Finding
 	for _, group := range t.scanner.Groups {
-		findings = append(findings, t.scanner.ScanData(data, label, group)...)
+		findings = append(findings, t.scanner.FindAll(data, label, group)...)
 	}
 	return findings
 }
@@ -93,7 +93,7 @@ func (t *Template) ScanBlock(data []byte, label string) []file.Finding {
 	}
 	var findings []file.Finding
 	for _, group := range t.scanner.Groups {
-		findings = append(findings, t.scanner.ScanBlock(data, label, group)...)
+		findings = append(findings, t.scanner.FindAll(data, label, group, file.WithBlockScan())...)
 	}
 	return findings
 }

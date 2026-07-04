@@ -9,8 +9,8 @@ var (
 	MemOverlapSize = 512
 )
 
-func (s *Scanner) scanMemBlock(data []byte, baseAddr uint64, label string, group *scanGroup) []Finding {
-	results := s.initFileResults(group.Templates)
+func (s *Scanner) scanMemBlock(data []byte, baseAddr uint64, label string, group *ScanGroup, skipValidation bool) []Finding {
+	results := s.initFileResults(group.templates)
 
 	srcBuf := make([]int, 0, len(group.patternSources))
 	srcSeen := make([]bool, len(group.patternSources))
@@ -23,7 +23,7 @@ func (s *Scanner) scanMemBlock(data []byte, baseAddr uint64, label string, group
 	lowerBuf := make([]byte, MemWindowSize)
 
 	hasWordOrBinary := false
-	for _, tmplRef := range group.Templates {
+	for _, tmplRef := range group.templates {
 		if tmplRef.Request.CompiledOperators == nil {
 			continue
 		}
@@ -105,7 +105,7 @@ func (s *Scanner) scanMemBlock(data []byte, baseAddr uint64, label string, group
 
 		if hasWordOrBinary {
 			windowStr := string(window)
-			for tmplIdx, tmplRef := range group.Templates {
+			for tmplIdx, tmplRef := range group.templates {
 				req := tmplRef.Request
 				if req.CompiledOperators == nil {
 					continue
@@ -140,9 +140,9 @@ func (s *Scanner) scanMemBlock(data []byte, baseAddr uint64, label string, group
 	}
 
 	var findings []Finding
-	for tmplIdx, tmplRef := range group.Templates {
+	for tmplIdx, tmplRef := range group.templates {
 		res := &results[tmplIdx]
-		if finding := buildFinding(tmplRef, res, label); finding != nil {
+		if finding := buildFinding(tmplRef, res, label, skipValidation); finding != nil {
 			findings = append(findings, *finding)
 		}
 	}

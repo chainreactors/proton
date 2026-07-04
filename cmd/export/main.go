@@ -87,7 +87,7 @@ func ProtonScanData(handle C.int, data unsafe.Pointer, dataLen C.int, filePath *
 
 	var findings []file.Finding
 	for _, group := range s.Groups {
-		for _, f := range s.ScanData(goData, goPath, group) {
+		for _, f := range s.FindAll(goData, goPath, group) {
 			findings = append(findings, f)
 		}
 	}
@@ -116,7 +116,7 @@ func ProtonScanBlock(handle C.int, data unsafe.Pointer, dataLen C.int, label *C.
 
 	var findings []file.Finding
 	for _, group := range s.Groups {
-		for _, f := range s.ScanBlock(goData, goLabel, group) {
+		for _, f := range s.FindAll(goData, goLabel, group, file.WithBlockScan()) {
 			findings = append(findings, f)
 		}
 	}
