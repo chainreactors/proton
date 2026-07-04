@@ -75,29 +75,34 @@ func getOrCompileRE2Slice(patterns *[]string) []*regexp.Regexp {
 	return compiled
 }
 
-func (request *Request) matchRegexRE2(matcher *operators.Matcher, corpus string) (bool, []string) {
+func (request *Request) matchRegexRE2(matcher *operators.Matcher, corpus string) (bool, []operators.MatchHit) {
 	regexes := getOrCompileRE2Slice(&matcher.Regex)
 	if len(regexes) == 0 {
-		return false, []string{}
+		return false, nil
 	}
 
 	isAND := strings.EqualFold(matcher.Condition, "and")
-	var matchedRegexes []string
+	var matchedRegexes []operators.MatchHit
 
 	for i, re := range regexes {
 		if !re.MatchString(corpus) {
 			if isAND {
-				return matcher.ResultWithMatchedSnippet(false, []string{})
+				return matcher.ResultWithMatchedSnippet(false, nil)
 			}
 			continue
 		}
 
+		pattern := matcher.Regex[i]
 		currentMatches := re.FindAllString(corpus, -1)
+		var hits []operators.MatchHit
+		for _, v := range currentMatches {
+			hits = append(hits, operators.MatchHit{Value: v, Rule: pattern})
+		}
 		if !isAND && !matcher.MatchAll {
-			return matcher.ResultWithMatchedSnippet(true, currentMatches)
+			return matcher.ResultWithMatchedSnippet(true, hits)
 		}
 
-		matchedRegexes = append(matchedRegexes, currentMatches...)
+		matchedRegexes = append(matchedRegexes, hits...)
 
 		if len(regexes)-1 == i && !matcher.MatchAll {
 			return matcher.ResultWithMatchedSnippet(true, matchedRegexes)
@@ -106,7 +111,7 @@ func (request *Request) matchRegexRE2(matcher *operators.Matcher, corpus string)
 	if len(matchedRegexes) > 0 && matcher.MatchAll {
 		return matcher.ResultWithMatchedSnippet(true, matchedRegexes)
 	}
-	return matcher.ResultWithMatchedSnippet(false, []string{})
+	return matcher.ResultWithMatchedSnippet(false, nil)
 }
 
 func (request *Request) extractRegexRE2(extractor *operators.Extractor, corpus string) map[string]struct{} {
