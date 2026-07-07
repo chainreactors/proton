@@ -336,19 +336,20 @@ func (idx *patternIndex) relevantSourcesBytes(lower []byte, buf *[]int, seen []b
 		return idx.fallbackSources
 	}
 	result := (*buf)[:0]
-	start := 0
-	for {
-		hit := idx.ac.Find(lower, start)
-		if hit == nil {
-			break
-		}
+	// The prefilter must enumerate ALL literal occurrences, including
+	// overlapping ones. A non-overlapping Find loop (leftmost-first) drops a
+	// literal whose span shares a start with — or is otherwise shadowed by — a
+	// different literal (e.g. "begin rsa private key" is masked by "begin"),
+	// which silently excludes that template from the scan whenever another
+	// loaded template contributes the shadowing literal. FindAllOverlapping
+	// reports every occurrence regardless of the automaton's match kind.
+	for _, hit := range idx.ac.FindAllOverlapping(lower) {
 		for _, srcIdx := range idx.literalToSources[hit.PatternID] {
 			if !seen[srcIdx] {
 				seen[srcIdx] = true
 				result = append(result, srcIdx)
 			}
 		}
-		start = hit.Start + 1
 	}
 	if len(result) == 0 && len(idx.fallbackSources) == 0 {
 		*buf = result
