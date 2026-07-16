@@ -8,14 +8,15 @@ else
 endif
 
 LIB_NAME := libproton.$(LIB_EXT)
+RE2_TAGS := re2_cgo re2_static
 
 .PHONY: libproton libproton-static clean
 
 libproton:
-	CGO_ENABLED=1 go build -tags re2_cgo -buildmode=c-shared -o $(LIB_NAME) ./cmd/export/
+	CGO_ENABLED=1 go build -tags "$(RE2_TAGS)" -buildmode=c-shared -o $(LIB_NAME) ./cmd/export/
 
 libproton-static:
-	CGO_ENABLED=1 go build -tags re2_cgo -buildmode=c-archive -o libproton.a ./cmd/export/
+	CGO_ENABLED=1 go build -tags "$(RE2_TAGS)" -buildmode=c-archive -o libproton.a ./cmd/export/
 
 clean:
 	rm -f libproton.so libproton.dylib libproton.dll libproton.a libproton.h
